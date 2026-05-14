@@ -475,12 +475,47 @@
         return;
       }
 
+      // 香港天文台常見警告圖示對應
+      const warningIcons = {
+        WFIREY: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic50.png", // 黃色火災危險
+        WFIRER: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic51.png", // 紅色火災危險
+        WCOLD: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic53.png",
+        WHOT: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic54.png",
+        WMSGNL: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic55.png",
+        WRAINA: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic11.png", // 黃雨
+        WRAINR: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic12.png", // 紅雨
+        WRAINB: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic13.png", // 黑雨
+        TC1: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic41.png",
+        TC3: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic42.png",
+        TC8NE: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic43.png",
+        TC8NW: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic44.png",
+        TC8SE: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic45.png",
+        TC8SW: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic46.png",
+        TC9: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic47.png",
+        TC10: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic48.png",
+        WTMW: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic52.png"
+      };
+
       els.warnings.innerHTML = entries.map(w => {
+        const code = w.code || w.warningStatementCode || w.type || "";
         const name = w.name || w.type || "天氣警告";
         const action = w.actionCode ? `（${w.actionCode}）` : "";
         const issue = w.issueTime ? `<div class="small">發出：${formatTime(w.issueTime)}</div>` : "";
         const expire = w.expireTime ? `<div class="small">有效至：${formatTime(w.expireTime)}</div>` : "";
-        return `<div class="warning-item"><strong>${htmlEscape(name)}</strong>${htmlEscape(action)}${issue}${expire}</div>`;
+
+        const icon = warningIcons[code]
+          ? `<img src="${warningIcons[code]}" style="width:44px;height:44px;object-fit:contain;margin-right:10px;background:white;border-radius:10px;padding:4px;">`
+          : "";
+
+        return `
+          <div class="warning-item" style="display:flex;align-items:flex-start;gap:10px;">
+            ${icon}
+            <div>
+              <strong>${htmlEscape(name)}</strong>${htmlEscape(action)}
+              ${issue}
+              ${expire}
+            </div>
+          </div>`;
       }).join("");
     }
 
