@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>香港即時天氣 V1</title>
+  <title>香港即時天氣 V1 優化版</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -13,7 +13,6 @@
       --text: #f8fafc;
       --muted: #cbd5e1;
       --line: rgba(255,255,255,.12);
-      --accent: #38bdf8;
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #f87171;
@@ -94,7 +93,7 @@
 
     .layout {
       display: grid;
-      grid-template-columns: minmax(380px, .92fr) minmax(460px, 1.08fr);
+      grid-template-columns: minmax(380px, .92fr) minmax(480px, 1.08fr);
       gap: 14px;
       align-items: start;
     }
@@ -200,11 +199,24 @@
     }
 
     .warning-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
       border: 1px solid rgba(245,158,11,.35);
       background: rgba(245,158,11,.12);
       border-radius: 14px;
       padding: 10px 11px;
       line-height: 1.45;
+    }
+
+    .warning-icon {
+      width: 46px;
+      height: 46px;
+      object-fit: contain;
+      flex: 0 0 auto;
+      background: white;
+      border-radius: 12px;
+      padding: 4px;
     }
 
     .warning-item strong { color: #fde68a; }
@@ -240,7 +252,7 @@
       color: var(--muted);
       font-size: 12px;
       line-height: 1.5;
-      margin-top: 8px;
+      margin-top: 6px;
     }
 
     .radar-wrap {
@@ -356,18 +368,18 @@
 
       <section class="panel">
         <div class="panel-head">
-          <div class="panel-title">Windy 雷達圖｜香港市區附近</div>
+          <div class="panel-title">Windy 雷達圖｜香港約 120km 範圍</div>
           <div class="status"><span class="dot" id="windyDot"></span><span id="windyStatus">Radar</span></div>
         </div>
         <div class="radar-wrap">
-          <iframe id="windyFrame" title="Windy 香港市區雷達圖" loading="eager" allowfullscreen></iframe>
+          <iframe id="windyFrame" title="Windy 香港雷達圖" loading="eager" allowfullscreen></iframe>
         </div>
       </section>
     </div>
 
     <div class="footer">
       資料來源：香港天文台開放資料 API 及 Windy.com。此頁只作個人自用。<br>
-      API 使用：<code>rhrread</code> 即時天氣、<code>warnsum</code> 現時警告、<code>swt</code> 特別天氣提示。Windy 圖層使用 <code>overlay=radar</code>。
+      API 使用：<code>rhrread</code> 即時天氣、<code>warnsum</code> 現時警告、<code>swt</code> 特別天氣提示。Windy 圖層使用 <code>overlay=radar</code>，預設縮放拉闊至約香港周邊 120km 範圍。
     </div>
   </main>
 
@@ -425,6 +437,12 @@
       });
     }
 
+    function formatTemperature(value) {
+      const num = Number(value);
+      if (Number.isNaN(num)) return "--";
+      return `${num.toFixed(1)}°C`;
+    }
+
     async function getJson(dataType) {
       const response = await fetch(apiUrl(dataType), { cache: "no-store" });
       if (!response.ok) throw new Error(`${dataType} HTTP ${response.status}`);
@@ -434,7 +452,7 @@
     function renderRhrread(data) {
       const tempItems = data?.temperature?.data || [];
       const hkoTemp = tempItems.find(x => x.place === "香港天文台") || tempItems[0];
-      els.tempValue.textContent = hkoTemp ? `${hkoTemp.value}°C` : "--";
+      els.tempValue.textContent = hkoTemp ? formatTemperature(hkoTemp.value) : "--";
       els.tempPlace.textContent = hkoTemp ? hkoTemp.place : "沒有氣溫資料";
 
       const humidity = data?.humidity?.data?.[0];
@@ -468,23 +486,16 @@
       }
     }
 
-    function renderWarnings(data) {
-      const entries = Object.values(data || {});
-      if (!entries.length) {
-        els.warnings.innerHTML = `<div class="empty">現時沒有天氣警告。</div>`;
-        return;
-      }
-
-      // 香港天文台常見警告圖示對應
-      const warningIcons = {
-        WFIREY: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic50.png", // 黃色火災危險
-        WFIRER: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic51.png", // 紅色火災危險
+    function warningIconUrl(code) {
+      const map = {
+        WFIREY: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic50.png",
+        WFIRER: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic51.png",
         WCOLD: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic53.png",
         WHOT: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic54.png",
         WMSGNL: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic55.png",
-        WRAINA: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic11.png", // 黃雨
-        WRAINR: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic12.png", // 紅雨
-        WRAINB: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic13.png", // 黑雨
+        WRAINA: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic11.png",
+        WRAINR: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic12.png",
+        WRAINB: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic13.png",
         TC1: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic41.png",
         TC3: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic42.png",
         TC8NE: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic43.png",
@@ -495,6 +506,15 @@
         TC10: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic48.png",
         WTMW: "https://www.hko.gov.hk/images/HKOWxIconOutline/pic52.png"
       };
+      return map[code] || "";
+    }
+
+    function renderWarnings(data) {
+      const entries = Object.values(data || {});
+      if (!entries.length) {
+        els.warnings.innerHTML = `<div class="empty">現時沒有天氣警告。</div>`;
+        return;
+      }
 
       els.warnings.innerHTML = entries.map(w => {
         const code = w.code || w.warningStatementCode || w.type || "";
@@ -502,14 +522,12 @@
         const action = w.actionCode ? `（${w.actionCode}）` : "";
         const issue = w.issueTime ? `<div class="small">發出：${formatTime(w.issueTime)}</div>` : "";
         const expire = w.expireTime ? `<div class="small">有效至：${formatTime(w.expireTime)}</div>` : "";
-
-        const icon = warningIcons[code]
-          ? `<img src="${warningIcons[code]}" style="width:44px;height:44px;object-fit:contain;margin-right:10px;background:white;border-radius:10px;padding:4px;">`
-          : "";
+        const icon = warningIconUrl(code);
+        const iconHtml = icon ? `<img class="warning-icon" src="${icon}" alt="${htmlEscape(name)}">` : "";
 
         return `
-          <div class="warning-item" style="display:flex;align-items:flex-start;gap:10px;">
-            ${icon}
+          <div class="warning-item">
+            ${iconHtml}
             <div>
               <strong>${htmlEscape(name)}</strong>${htmlEscape(action)}
               ${issue}
@@ -553,10 +571,10 @@
     }
 
     function loadWindy() {
-      // 香港市區附近：維港／九龍半島一帶。zoom 11 比較集中，仍可看到港九新界主要雨區走勢。
+      // 預設拉闊至約香港周邊 120km 視野，方便觀察珠江口、深圳、澳門及華南沿岸雨帶移動。
       const lat = 22.3193;
       const lon = 114.1694;
-      const zoom = 11;
+      const zoom = 8;
       const params = new URLSearchParams({
         lat,
         lon,
@@ -581,7 +599,7 @@
       const embed = "https://embed.windy.com/embed2.html?" + params.toString();
       els.windyFrame.src = embed + "&t=" + Date.now();
       els.openWindy.href = `https://www.windy.com/zh/-Weather-radar-radar?radar,${lat},${lon},${zoom}`;
-      els.windyStatus.textContent = "Radar｜香港市區附近";
+      els.windyStatus.textContent = "Radar｜香港約 120km 範圍";
     }
 
     function refreshAll() {
