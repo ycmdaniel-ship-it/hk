@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>香港即時天氣 V1 優化版</title>
+  <title>香港即時天氣 V1.1</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -269,6 +269,65 @@
       background: #020617;
     }
 
+    .forecast-section {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .local-forecast-text {
+      line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .nine-day-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .forecast-day {
+      background: rgba(30, 41, 59, .88);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 11px;
+      min-height: 168px;
+    }
+
+    .forecast-date {
+      font-weight: 750;
+      margin-bottom: 5px;
+      color: #e0f2fe;
+    }
+
+    .forecast-week {
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .forecast-temp {
+      font-size: 20px;
+      font-weight: 750;
+      margin-bottom: 6px;
+    }
+
+    .forecast-desc {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .forecast-wind {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.4;
+      margin-top: 8px;
+    }
+
     .footer {
       margin-top: 12px;
       color: var(--muted);
@@ -302,8 +361,8 @@
   <header>
     <div class="topbar">
       <div>
-        <h1>香港即時天氣 V1</h1>
-        <p class="subtitle">香港天文台即時天氣、現時警告、特別天氣提示／局部大雨提示 + Windy 雷達圖</p>
+        <h1>香港即時天氣 V1.1</h1>
+        <p class="subtitle">香港天文台即時天氣、現時警告、特別天氣提示／局部大雨提示 + Windy 雷達圖 + 本港及九天天氣預報</p>
       </div>
       <div class="controls">
         <button class="primary" onclick="refreshAll()">立即刷新</button>
@@ -326,7 +385,7 @@
             <h2>即時天氣</h2>
             <div class="summary-grid">
               <div class="metric">
-                <div class="label">氣溫</div>
+                <div class="label">香港天文台總部氣溫</div>
                 <div class="value" id="tempValue">--</div>
                 <div class="note" id="tempPlace">--</div>
               </div>
@@ -343,7 +402,7 @@
               <div class="metric">
                 <div class="label">更新時間</div>
                 <div class="value" id="updateValue" style="font-size:18px;">--</div>
-                <div class="note">每 3 分鐘自動刷新</div>
+                <div class="note">API 資料時間；頁面每 3 分鐘刷新</div>
               </div>
             </div>
             <div class="small" id="weatherIconText"></div>
@@ -377,9 +436,34 @@
       </section>
     </div>
 
+    <div class="forecast-section">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">本港地區天氣預報</div>
+          <div class="status"><span class="dot loading" id="flwDot"></span><span id="flwStatus">準備載入</span></div>
+        </div>
+        <div class="weather-content">
+          <div class="card">
+            <div class="local-forecast-text" id="localForecast">載入中...</div>
+            <div class="small" id="localForecastTime"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">九天天氣預報</div>
+          <div class="status"><span class="dot loading" id="fndDot"></span><span id="fndStatus">準備載入</span></div>
+        </div>
+        <div class="nine-day-grid" id="nineDayForecast">
+          <div class="empty">載入中...</div>
+        </div>
+      </section>
+    </div>
+
     <div class="footer">
-      資料來源：香港天文台開放資料 API 及 Windy.com。此頁只作個人自用。<br>
-      API 使用：<code>rhrread</code> 即時天氣、<code>warnsum</code> 現時警告、<code>swt</code> 特別天氣提示。Windy 圖層使用 <code>overlay=radar</code>，預設縮放拉闊至約香港周邊 120km 範圍。
+      資料來源：香港天文台開放資料 API 及 Windy.com。此頁只作個人自用。氣溫顯示為香港天文台總部站數據，可能與天文台首頁即時大字顯示有短暫時間差。<br>
+      API 使用：<code>rhrread</code> 即時天氣、<code>warnsum</code> 現時警告、<code>swt</code> 特別天氣提示、<code>flw</code> 本港地區天氣預報、<code>fnd</code> 九天天氣預報。Windy 圖層使用 <code>overlay=radar</code>，預設縮放拉闊至約香港周邊 120km 範圍。
     </div>
   </main>
 
@@ -402,7 +486,14 @@
       rainfall: document.getElementById("rainfall"),
       windyFrame: document.getElementById("windyFrame"),
       openWindy: document.getElementById("openWindy"),
-      windyStatus: document.getElementById("windyStatus")
+      windyStatus: document.getElementById("windyStatus"),
+      flwDot: document.getElementById("flwDot"),
+      flwStatus: document.getElementById("flwStatus"),
+      localForecast: document.getElementById("localForecast"),
+      localForecastTime: document.getElementById("localForecastTime"),
+      fndDot: document.getElementById("fndDot"),
+      fndStatus: document.getElementById("fndStatus"),
+      nineDayForecast: document.getElementById("nineDayForecast")
     };
 
     function apiUrl(dataType) {
@@ -412,6 +503,11 @@
     function setHkoStatus(type, text) {
       els.hkoDot.className = "dot" + (type ? " " + type : "");
       els.hkoStatus.textContent = text;
+    }
+
+    function setMiniStatus(dotEl, textEl, type, text) {
+      if (dotEl) dotEl.className = "dot" + (type ? " " + type : "");
+      if (textEl) textEl.textContent = text;
     }
 
     function htmlEscape(value) {
@@ -462,12 +558,13 @@
       els.uvValue.textContent = uv ? uv.value : "--";
       els.uvDesc.textContent = uv?.desc || "沒有紫外線資料";
 
-      els.updateValue.textContent = formatTime(data?.updateTime);
+      els.updateValue.textContent = formatTime(data?.temperature?.recordTime || data?.updateTime);
 
       if (Array.isArray(data?.icon) && data.icon.length) {
-        els.weatherIconText.textContent = `天氣圖示編號：${data.icon.join("、")}`;
+        const recordTime = data?.temperature?.recordTime ? `｜氣溫記錄時間：${formatTime(data.temperature.recordTime)}` : "";
+        els.weatherIconText.textContent = `天氣圖示編號：${data.icon.join("、")}${recordTime}`;
       } else {
-        els.weatherIconText.textContent = "";
+        els.weatherIconText.textContent = data?.temperature?.recordTime ? `氣溫記錄時間：${formatTime(data.temperature.recordTime)}` : "";
       }
 
       const rainItems = data?.rainfall?.data || [];
@@ -570,6 +667,66 @@
       }
     }
 
+    function renderLocalForecast(data) {
+      const textParts = [
+        data?.forecastDesc,
+        data?.outlook ? `展望：${data.outlook}` : ""
+      ].filter(Boolean);
+
+      els.localForecast.textContent = textParts.length ? textParts.join("
+
+") : "暫時沒有本港地區天氣預報資料。";
+      els.localForecastTime.textContent = data?.updateTime ? `更新時間：${formatTime(data.updateTime)}` : "";
+    }
+
+    function renderNineDayForecast(data) {
+      const days = data?.weatherForecast || [];
+      if (!days.length) {
+        els.nineDayForecast.innerHTML = `<div class="empty">暫時沒有九天天氣預報資料。</div>`;
+        return;
+      }
+
+      els.nineDayForecast.innerHTML = days.map(day => {
+        const date = day.forecastDate || "";
+        const displayDate = date.length === 8 ? `${date.slice(4, 6)}/${date.slice(6, 8)}` : date;
+        const week = day.week || "";
+        const temp = `${day.forecastMintemp?.value ?? "--"}–${day.forecastMaxtemp?.value ?? "--"}°C`;
+        const humidity = `${day.forecastMinrh?.value ?? "--"}–${day.forecastMaxrh?.value ?? "--"}%`;
+        const weather = day.forecastWeather || "--";
+        const wind = day.forecastWind || "";
+
+        return `
+          <div class="forecast-day">
+            <div class="forecast-date">${htmlEscape(displayDate)}</div>
+            <div class="forecast-week">${htmlEscape(week)}</div>
+            <div class="forecast-temp">${htmlEscape(temp)}</div>
+            <div class="forecast-desc">濕度：${htmlEscape(humidity)}</div>
+            <div class="forecast-desc">${htmlEscape(weather)}</div>
+            ${wind ? `<div class="forecast-wind">${htmlEscape(wind)}</div>` : ""}
+          </div>`;
+      }).join("");
+    }
+
+    async function loadForecasts() {
+      setMiniStatus(els.flwDot, els.flwStatus, "loading", "載入中...");
+      setMiniStatus(els.fndDot, els.fndStatus, "loading", "載入中...");
+      try {
+        const [flw, fnd] = await Promise.all([
+          getJson("flw"),
+          getJson("fnd")
+        ]);
+        renderLocalForecast(flw);
+        renderNineDayForecast(fnd);
+        const now = new Date().toLocaleTimeString("zh-HK", { hour12: false });
+        setMiniStatus(els.flwDot, els.flwStatus, "", `最後刷新：${now}`);
+        setMiniStatus(els.fndDot, els.fndStatus, "", `最後刷新：${now}`);
+      } catch (err) {
+        console.error(err);
+        setMiniStatus(els.flwDot, els.flwStatus, "error", "載入失敗");
+        setMiniStatus(els.fndDot, els.fndStatus, "error", "載入失敗");
+      }
+    }
+
     function loadWindy() {
       // 預設拉闊至約香港周邊 120km 視野，方便觀察珠江口、深圳、澳門及華南沿岸雨帶移動。
       const lat = 22.3193;
@@ -594,16 +751,19 @@
         detail: "",
         metricWind: "kt",
         metricTemp: "°C",
+        lang: "zh",
+        englishLabels: "false",
         radarRange: "-6"
       });
       const embed = "https://embed.windy.com/embed2.html?" + params.toString();
       els.windyFrame.src = embed + "&t=" + Date.now();
-      els.openWindy.href = `https://www.windy.com/zh/-Weather-radar-radar?radar,${lat},${lon},${zoom}`;
+      els.openWindy.href = `https://www.windy.com/zh/-Weather-radar-radar?radar,${lat},${lon},${zoom}&lang=zh`;
       els.windyStatus.textContent = "Radar｜香港約 120km 範圍";
     }
 
     function refreshAll() {
       loadHko();
+      loadForecasts();
       loadWindy();
     }
 
