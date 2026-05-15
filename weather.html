@@ -272,7 +272,6 @@
     .forecast-section {
       margin-top: 14px;
       display: grid;
-      grid-template-columns: 1fr;
       gap: 14px;
     }
 
@@ -540,7 +539,7 @@
     }
 
     async function getJson(dataType) {
-      const response = await fetch(apiUrl(dataType), { cache: "no-store" });
+      const response = await fetch(apiUrl(dataType) + `&_=${Date.now()}`, { cache: "no-store" });
       if (!response.ok) throw new Error(`${dataType} HTTP ${response.status}`);
       return response.json();
     }
@@ -648,34 +647,13 @@
       }).join("");
     }
 
-    async function loadHko() {
-      setHkoStatus("loading", "載入中...");
-      try {
-        const [rhrread, warnsum, swt] = await Promise.all([
-          getJson("rhrread"),
-          getJson("warnsum"),
-          getJson("swt")
-        ]);
-
-        renderRhrread(rhrread);
-        renderWarnings(warnsum);
-        renderTips(swt);
-        setHkoStatus("", `最後刷新：${new Date().toLocaleTimeString("zh-HK", { hour12: false })}`);
-      } catch (err) {
-        console.error(err);
-        setHkoStatus("error", "載入失敗，請稍後再試");
-      }
-    }
-
     function renderLocalForecast(data) {
       const textParts = [
         data?.forecastDesc,
         data?.outlook ? `展望：${data.outlook}` : ""
       ].filter(Boolean);
 
-      els.localForecast.textContent = textParts.length ? textParts.join("
-
-") : "暫時沒有本港地區天氣預報資料。";
+      els.localForecast.textContent = textParts.length ? textParts.join("\n\n") : "暫時沒有本港地區天氣預報資料。";
       els.localForecastTime.textContent = data?.updateTime ? `更新時間：${formatTime(data.updateTime)}` : "";
     }
 
@@ -707,6 +685,25 @@
       }).join("");
     }
 
+    async function loadHko() {
+      setHkoStatus("loading", "載入中...");
+      try {
+        const [rhrread, warnsum, swt] = await Promise.all([
+          getJson("rhrread"),
+          getJson("warnsum"),
+          getJson("swt")
+        ]);
+
+        renderRhrread(rhrread);
+        renderWarnings(warnsum);
+        renderTips(swt);
+        setHkoStatus("", `最後刷新：${new Date().toLocaleTimeString("zh-HK", { hour12: false })}`);
+      } catch (err) {
+        console.error(err);
+        setHkoStatus("error", "載入失敗，請稍後再試");
+      }
+    }
+
     async function loadForecasts() {
       setMiniStatus(els.flwDot, els.flwStatus, "loading", "載入中...");
       setMiniStatus(els.fndDot, els.fndStatus, "loading", "載入中...");
@@ -728,7 +725,6 @@
     }
 
     function loadWindy() {
-      // 預設拉闊至約香港周邊 120km 視野，方便觀察珠江口、深圳、澳門及華南沿岸雨帶移動。
       const lat = 22.3193;
       const lon = 114.1694;
       const zoom = 8;
